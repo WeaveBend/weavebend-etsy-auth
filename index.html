@@ -1,1 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WeaveBend Etsy Authorization</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 640px;
+      margin: 80px auto;
+      padding: 24px;
+      color: #111827;
+    }
+  </style>
+</head>
+<body>
+  <h1>Etsy authorization</h1>
+  <p id="status">Returning authorization result to the local application...</p>
 
+  <script>
+    (() => {
+      const source = new URLSearchParams(location.search);
+      const state = source.get("state") || "";
+      const code = source.get("code") || "";
+      const error = source.get("error") || "";
+      const errorDescription = source.get("error_description") || "";
+
+      history.replaceState({}, document.title, location.pathname);
+
+      if (!state || state.length > 512) {
+        document.getElementById("status").textContent =
+          "Invalid or missing OAuth state.";
+        return;
+      }
+
+      if ((!code && !error) || code.length > 4096 ||
+          error.length > 200 || errorDescription.length > 1000) {
+        document.getElementById("status").textContent =
+          "Invalid OAuth response.";
+        return;
+      }
+
+      const target = new URL(
+        "http://127.0.0.1:8767/api/etsy/oauth/callback"
+      );
+
+      target.searchParams.set("state", state);
+      if (code) target.searchParams.set("code", code);
+      if (error) target.searchParams.set("error", error);
+      if (errorDescription) {
+        target.searchParams.set("error_description", errorDescription);
+      }
+
+      location.replace(target.toString());
+    })();
+  </script>
+</body>
+</html>
